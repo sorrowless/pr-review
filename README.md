@@ -59,6 +59,7 @@ Environment overrides:
 | `PR_REVIEW_API_KEY` / `OPENAI_API_KEY` | LLM API key (required for `api.openai.com`; **optional** for custom base URLs) |
 | `PR_REVIEW_BASE_URL` | OpenAI-compatible base URL (must include `/v1` if required by the host) |
 | `PR_REVIEW_MODEL` | Model name |
+| `PR_REVIEW_MAX_TOKENS` | Completion budget (`max_tokens`). Default `65536` on `api.openai.com`; **`0` (omit)** on custom URLs so local/thinking models are not truncated. Set explicitly if you want a cap |
 | `GITHUB_TOKEN` / `PR_REVIEW_GITHUB_TOKEN` | GitHub PAT |
 | `GITLAB_TOKEN` / `PR_REVIEW_GITLAB_TOKEN` | GitLab PAT |
 

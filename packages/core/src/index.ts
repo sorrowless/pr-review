@@ -7,6 +7,7 @@ export {
   assertLlmConfigured,
   requiresLlmApiKey,
   DEFAULT_BASE_URL,
+  DEFAULT_MAX_TOKENS,
 } from './config.js';
 
 export {

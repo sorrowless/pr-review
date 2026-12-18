@@ -6,6 +6,8 @@ import type { AppConfig, LlmConfig } from './types.js';
 
 export const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 const DEFAULT_MODEL = 'gpt-4o-mini';
+/** High enough for thinking/local models; override via config/env. `0` omits the limit. */
+export const DEFAULT_MAX_TOKENS = 65536;
 
 export function defaultConfigPath(): string {
   return join(homedir(), '.config', 'pr-review', 'config.toml');
@@ -37,6 +39,15 @@ export function loadConfig(configPath = defaultConfigPath()): AppConfig {
       process.env.PR_REVIEW_MODEL ||
       fileConfig.llm?.model ||
       DEFAULT_MODEL,
+    maxTokens: resolveMaxTokens(
+      process.env.PR_REVIEW_MAX_TOKENS ??
+        (fileConfig.llm?.max_tokens != null
+          ? String(fileConfig.llm.max_tokens)
+          : undefined),
+      process.env.PR_REVIEW_BASE_URL ||
+        fileConfig.llm?.base_url ||
+        DEFAULT_BASE_URL,
+    ),
   };
 
   return {
@@ -57,11 +68,25 @@ interface TomlShape {
     base_url?: string;
     api_key?: string;
     model?: string;
+    max_tokens?: number | string;
   };
   auth?: {
     github_token?: string;
     gitlab_token?: string;
   };
+}
+
+function resolveMaxTokens(raw: string | undefined, baseUrl: string): number {
+  if (raw == null || raw.trim() === '') {
+    // Custom/local endpoints: omit max_tokens by default so thinking models
+    // are not truncated by a small client-side budget.
+    return requiresLlmApiKey(baseUrl) ? DEFAULT_MAX_TOKENS : 0;
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) {
+    return requiresLlmApiKey(baseUrl) ? DEFAULT_MAX_TOKENS : 0;
+  }
+  return Math.floor(n);
 }
 
 function readTomlConfig(path: string): TomlShape {
@@ -83,13 +108,15 @@ export function ensureExampleConfig(configPath = defaultConfigPath()): string {
   }
   mkdirSync(dirname(configPath), { recursive: true });
   const body = `# pr-review configuration
-# Env vars override these values: PR_REVIEW_API_KEY, PR_REVIEW_BASE_URL, PR_REVIEW_MODEL
+# Env vars: PR_REVIEW_API_KEY, PR_REVIEW_BASE_URL, PR_REVIEW_MODEL, PR_REVIEW_MAX_TOKENS
 # api_key is required for api.openai.com; optional for custom OpenAI-compatible base_url
+# max_tokens: completion budget. Default 65536 on api.openai.com; 0 (omit) on custom URLs.
 
 [llm]
 base_url = "https://api.openai.com/v1"
 # api_key = "sk-..."
 model = "gpt-4o-mini"
+# max_tokens = 65536
 
 [auth]
 # github_token = "ghp_..."

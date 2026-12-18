@@ -87,6 +87,11 @@ export interface LlmConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
+  /**
+   * Completion output budget (`max_tokens`).
+   * Use `0` to omit the field and let the provider decide (useful for local models).
+   */
+  maxTokens: number;
 }
 
 export interface AppConfig {

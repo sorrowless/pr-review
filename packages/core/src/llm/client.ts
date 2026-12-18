@@ -1,4 +1,5 @@
 import type { LlmConfig } from '../types.js';
+import { DEFAULT_MAX_TOKENS } from '../config.js';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -27,16 +28,23 @@ export async function chatCompletion(
     headers.Authorization = `Bearer ${config.apiKey.trim()}`;
   }
 
+  const maxTokens = options?.maxTokens ?? config.maxTokens ?? DEFAULT_MAX_TOKENS;
+
+  const body: Record<string, unknown> = {
+    model: config.model,
+    messages,
+    temperature: options?.temperature ?? 0.2,
+    response_format: { type: 'json_object' },
+  };
+  // `0` means "do not send max_tokens" — let local/provider defaults apply.
+  if (maxTokens > 0) {
+    body.max_tokens = maxTokens;
+  }
+
   const res = await fetch(url, {
     method: 'POST',
     headers,
-    body: JSON.stringify({
-      model: config.model,
-      messages,
-      temperature: options?.temperature ?? 0.2,
-      max_tokens: options?.maxTokens ?? 4096,
-      response_format: { type: 'json_object' },
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!res.ok) {

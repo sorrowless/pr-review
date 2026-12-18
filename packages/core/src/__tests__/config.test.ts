@@ -1,9 +1,13 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 import {
   assertLlmConfigured,
+  loadConfig,
   requiresLlmApiKey,
 } from '../config.js';
 import type { AppConfig } from '../types.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 describe('requiresLlmApiKey', () => {
   it('requires key for official OpenAI hosts', () => {
@@ -24,6 +28,7 @@ describe('assertLlmConfigured', () => {
       baseUrl: 'https://api.openai.com/v1',
       apiKey: '',
       model: 'gpt-4o-mini',
+      maxTokens: 65536,
       ...over,
     },
   });
@@ -44,5 +49,38 @@ describe('assertLlmConfigured', () => {
     expect(() =>
       assertLlmConfigured(base({ apiKey: 'sk-test' })),
     ).not.toThrow();
+  });
+});
+
+describe('loadConfig maxTokens defaults', () => {
+  const prev = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...prev };
+  });
+
+  it('defaults to 0 (omit) for custom base URL', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(
+      path,
+      `[llm]\nbase_url = "http://127.0.0.1:8080/v1"\nmodel = "local"\n`,
+    );
+    delete process.env.PR_REVIEW_MAX_TOKENS;
+    delete process.env.PR_REVIEW_BASE_URL;
+    const cfg = loadConfig(path);
+    expect(cfg.llm.maxTokens).toBe(0);
+  });
+
+  it('honors explicit max_tokens including 0', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(
+      path,
+      `[llm]\nbase_url = "https://api.openai.com/v1"\napi_key = "sk"\nmodel = "gpt"\nmax_tokens = 0\n`,
+    );
+    delete process.env.PR_REVIEW_MAX_TOKENS;
+    const cfg = loadConfig(path);
+    expect(cfg.llm.maxTokens).toBe(0);
   });
 });
