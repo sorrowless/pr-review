@@ -26,11 +26,12 @@ export function requiresLlmApiKey(baseUrl: string): boolean {
 
 export function loadConfig(configPath = defaultConfigPath()): AppConfig {
   const fileConfig = readTomlConfig(configPath);
+  const baseUrl =
+    process.env.PR_REVIEW_BASE_URL ||
+    fileConfig.llm?.base_url ||
+    DEFAULT_BASE_URL;
   const llm: LlmConfig = {
-    baseUrl:
-      process.env.PR_REVIEW_BASE_URL ||
-      fileConfig.llm?.base_url ||
-      DEFAULT_BASE_URL,
+    baseUrl,
     apiKey:
       process.env.PR_REVIEW_API_KEY ||
       process.env.OPENAI_API_KEY ||
@@ -45,9 +46,14 @@ export function loadConfig(configPath = defaultConfigPath()): AppConfig {
         (fileConfig.llm?.max_tokens != null
           ? String(fileConfig.llm.max_tokens)
           : undefined),
-      process.env.PR_REVIEW_BASE_URL ||
-        fileConfig.llm?.base_url ||
-        DEFAULT_BASE_URL,
+      baseUrl,
+    ),
+    jsonMode: resolveJsonMode(
+      process.env.PR_REVIEW_JSON_MODE ??
+        (fileConfig.llm?.json_mode != null
+          ? String(fileConfig.llm.json_mode)
+          : undefined),
+      baseUrl,
     ),
   };
 
@@ -85,6 +91,8 @@ interface TomlShape {
     api_key?: string;
     model?: string;
     max_tokens?: number | string;
+    /** Send response_format json_object (true/false). */
+    json_mode?: boolean | string;
   };
   review?: {
     /** Preferred: language for AI comments (en, ru, "Russian", …). */
@@ -113,6 +121,21 @@ function resolveMaxTokens(raw: string | undefined, baseUrl: string): number {
   return Math.floor(n);
 }
 
+/**
+ * Official OpenAI: json_mode on by default.
+ * Custom/local gateways: off by default — they often return 502
+ * structured_output_failed when the model emits near-JSON with bad escapes.
+ */
+export function resolveJsonMode(raw: string | undefined, baseUrl: string): boolean {
+  if (raw == null || raw.trim() === '') {
+    return requiresLlmApiKey(baseUrl);
+  }
+  const v = raw.trim().toLowerCase();
+  if (['1', 'true', 'yes', 'on'].includes(v)) return true;
+  if (['0', 'false', 'no', 'off'].includes(v)) return false;
+  return requiresLlmApiKey(baseUrl);
+}
+
 function readTomlConfig(path: string): TomlShape {
   if (!existsSync(path)) {
     return {};
@@ -136,12 +159,14 @@ export function ensureExampleConfig(configPath = defaultConfigPath()): string {
 #           PR_REVIEW_COMMENT_LANGUAGE (or PR_REVIEW_LANGUAGE)
 # api_key is required for api.openai.com; optional for custom OpenAI-compatible base_url
 # max_tokens: completion budget. Default 65536 on api.openai.com; 0 (omit) on custom URLs.
+# json_mode: response_format json_object. Default on for api.openai.com, off for custom URLs.
 
 [llm]
 base_url = "https://api.openai.com/v1"
 # api_key = "sk-..."
 model = "gpt-4o-mini"
 # max_tokens = 65536
+# json_mode = true
 
 [review]
 # Language for AI summary + inline comments (en, ru, "Russian", "Deutsch", …)

@@ -92,6 +92,12 @@ export interface LlmConfig {
    * Use `0` to omit the field and let the provider decide (useful for local models).
    */
   maxTokens: number;
+  /**
+   * When true, send OpenAI `response_format: { type: "json_object" }`.
+   * Default: true for api.openai.com, false for custom/local endpoints
+   * (many local gateways fail with structured_output_failed on near-JSON).
+   */
+  jsonMode: boolean;
 }
 
 export interface ReviewConfig {

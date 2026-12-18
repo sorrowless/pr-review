@@ -3,6 +3,7 @@ import {
   assertLlmConfigured,
   loadConfig,
   requiresLlmApiKey,
+  resolveJsonMode,
 } from '../config.js';
 import type { AppConfig } from '../types.js';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -29,6 +30,7 @@ describe('assertLlmConfigured', () => {
       apiKey: '',
       model: 'gpt-4o-mini',
       maxTokens: 65536,
+      jsonMode: true,
       ...over,
     },
     review: { commentLanguage: 'en' },
@@ -134,5 +136,29 @@ describe('loadConfig comment language', () => {
     );
     delete process.env.PR_REVIEW_EDITOR;
     expect(loadConfig(path).review.editor).toBe('code --wait');
+  });
+});
+
+describe('resolveJsonMode / loadConfig jsonMode', () => {
+  const prev = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...prev };
+  });
+
+  it('defaults on for OpenAI and off for custom hosts', () => {
+    expect(resolveJsonMode(undefined, 'https://api.openai.com/v1')).toBe(true);
+    expect(resolveJsonMode(undefined, 'http://windows-pc:8882/v1')).toBe(false);
+  });
+
+  it('loads json_mode=false from toml for custom URL', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(
+      path,
+      `[llm]\nbase_url = "http://127.0.0.1:1/v1"\nmodel = "x"\njson_mode = false\n`,
+    );
+    delete process.env.PR_REVIEW_JSON_MODE;
+    expect(loadConfig(path).llm.jsonMode).toBe(false);
   });
 });

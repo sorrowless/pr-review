@@ -70,6 +70,7 @@ comment_language = "ru"      # en, ru, "Russian", "Deutsch", …
 | `PR_REVIEW_BASE_URL` | OpenAI-совместимый base URL |
 | `PR_REVIEW_MODEL` | имя модели |
 | `PR_REVIEW_MAX_TOKENS` | бюджет completion; `0` — не отправлять `max_tokens` |
+| `PR_REVIEW_JSON_MODE` | слать `response_format: json_object` (`true`/`false`). По умолчанию **on** для `api.openai.com`, **off** для кастомных URL |
 | `PR_REVIEW_COMMENT_LANGUAGE` / `PR_REVIEW_LANGUAGE` | язык комментариев AI (`en`, `ru`, `Russian`, …) |
 | `PR_REVIEW_EDITOR` / `VISUAL` / `EDITOR` | внешний редактор для правки комментариев (`code --wait`, `nvim`, …) |
 | `GITHUB_TOKEN` / `PR_REVIEW_GITHUB_TOKEN` | GitHub PAT (если нет `gh`) |

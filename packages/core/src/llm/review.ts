@@ -10,20 +10,7 @@ import type {
 } from '../types.js';
 import { chatCompletion } from './client.js';
 import type { ContextFile } from '../review/context.js';
-
-interface LlmFindingJson {
-  path: string;
-  line: number;
-  side?: 'LEFT' | 'RIGHT';
-  body: string;
-  severity?: 'info' | 'suggestion' | 'warning' | 'critical';
-  in_reply_to_id?: string | null;
-}
-
-interface LlmReviewJson {
-  summary?: string;
-  findings?: LlmFindingJson[];
-}
+import { parseReviewJson } from './parseReviewJson.js';
 
 export async function runAiReview(options: {
   config: LlmConfig;
@@ -71,7 +58,9 @@ Rules:
 - side is usually RIGHT (new file side).
 - ${languageRule}
 - JSON keys must stay in English as in the schema; only human-readable string values (summary, body) use the comment language.
-- Code identifiers, file paths, and symbols stay as in the source.`;
+- Code identifiers, file paths, and symbols stay as in the source.
+- Output MUST be a single valid JSON object (no markdown fences, no commentary outside JSON).
+- Escape every double-quote inside string values as \\". Prefer plain text in "body"; avoid raw newlines inside strings (use \\n).`;
 
   const existingBlock =
     existingComments.length === 0
@@ -118,19 +107,17 @@ ${diff.rawUnifiedDiff.slice(0, 120_000)}
   ]);
 
   const parsed = parseReviewJson(completion.content);
-  const findings: ReviewFinding[] = (parsed.findings ?? [])
-    .filter((f) => f.path && typeof f.line === 'number' && f.body)
-    .map((f) => ({
-      localId: randomUUID(),
-      path: f.path,
-      line: f.line,
-      side: f.side === 'LEFT' ? 'LEFT' : 'RIGHT',
-      body: f.body.trim(),
-      severity: f.severity ?? 'suggestion',
-      inReplyToId: f.in_reply_to_id ?? null,
-      source: 'ai' as const,
-      triage: 'pending' as const,
-    }));
+  const findings: ReviewFinding[] = (parsed.findings ?? []).map((f) => ({
+    localId: randomUUID(),
+    path: f.path,
+    line: f.line,
+    side: f.side === 'LEFT' ? 'LEFT' : 'RIGHT',
+    body: f.body.trim(),
+    severity: f.severity ?? 'suggestion',
+    inReplyToId: f.in_reply_to_id ?? null,
+    source: 'ai' as const,
+    triage: 'pending' as const,
+  }));
 
   return {
     mode,
@@ -138,22 +125,6 @@ ${diff.rawUnifiedDiff.slice(0, 120_000)}
     summary: parsed.summary ?? 'Review complete.',
     model: completion.model,
   };
-}
-
-function parseReviewJson(content: string): LlmReviewJson {
-  try {
-    return JSON.parse(content) as LlmReviewJson;
-  } catch {
-    const match = content.match(/\{[\s\S]*\}/);
-    if (!match) {
-      return { summary: content.slice(0, 500), findings: [] };
-    }
-    try {
-      return JSON.parse(match[0]) as LlmReviewJson;
-    } catch {
-      return { summary: content.slice(0, 500), findings: [] };
-    }
-  }
 }
 
 /** Map common codes to a clear natural-language instruction for the model. */

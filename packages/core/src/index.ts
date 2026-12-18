@@ -6,6 +6,7 @@ export {
   ensureExampleConfig,
   assertLlmConfigured,
   requiresLlmApiKey,
+  resolveJsonMode,
   DEFAULT_BASE_URL,
   DEFAULT_MAX_TOKENS,
   DEFAULT_COMMENT_LANGUAGE,
@@ -33,9 +34,10 @@ export { chooseReviewMode } from './review/mode.js';
 export { loadRelatedContext } from './review/context.js';
 export type { ContextFile } from './review/context.js';
 
-export { chatCompletion } from './llm/client.js';
+export { chatCompletion, isStructuredOutputFailure } from './llm/client.js';
 export type { ChatMessage, ChatCompletionResult } from './llm/client.js';
 export { runAiReview, languageInstruction } from './llm/review.js';
+export { parseReviewJson, extractBalancedObject } from './llm/parseReviewJson.js';
 
 export {
   existingToFindings,
