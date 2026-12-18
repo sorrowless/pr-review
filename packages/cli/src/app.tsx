@@ -12,7 +12,6 @@ import {
   startReviewSession,
   publishApproved,
   setTriage,
-  renderDiffWithDelta,
 } from '@pr-review/core';
 import { PrPicker } from './screens/PrPicker.js';
 import { StatusScreen } from './screens/StatusScreen.js';
@@ -23,7 +22,6 @@ type Phase =
   | 'loading-prs'
   | 'pick-pr'
   | 'reviewing'
-  | 'showing-diff'
   | 'triage'
   | 'publishing'
   | 'done'
@@ -39,7 +37,6 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
   const [prs, setPrs] = useState<PullRequestRef[]>([]);
   const [session, setSession] = useState<ReviewSession | null>(null);
   const [findings, setFindings] = useState<ReviewFinding[]>([]);
-  const [deltaDiff, setDeltaDiff] = useState<string>('');
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [publishedCount, setPublishedCount] = useState(0);
 
@@ -83,10 +80,6 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
         });
         setSession(s);
         setFindings(s.findings);
-        setStatus('Rendering diff with delta…');
-        setPhase('showing-diff');
-        const rendered = await renderDiffWithDelta(s.diff.rawUnifiedDiff);
-        setDeltaDiff(rendered);
         setPhase('triage');
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
@@ -126,7 +119,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
     }
   });
 
-  if (phase === 'loading-prs' || phase === 'reviewing' || phase === 'publishing' || phase === 'showing-diff') {
+  if (phase === 'loading-prs' || phase === 'reviewing' || phase === 'publishing') {
     return <StatusScreen message={status} />;
   }
 
@@ -148,7 +141,6 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
       <TriageScreen
         session={session}
         findings={findings}
-        deltaDiff={deltaDiff}
         onUpdate={onUpdateFinding}
         onPublish={onPublish}
         onQuit={() => exit()}

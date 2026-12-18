@@ -2,19 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { Box, Text, useInput } from 'ink';
 import TextInput from 'ink-text-input';
 import type { ReviewFinding, ReviewSession } from '@pr-review/core';
-import { approvedFindings } from '@pr-review/core';
+import { approvedFindings, extractDiffSnippet } from '@pr-review/core';
+import { HighlightedDiff } from '../components/HighlightedDiff.js';
 
 type Mode = 'navigate' | 'edit';
 
 export function TriageScreen(props: {
   session: ReviewSession;
   findings: ReviewFinding[];
-  deltaDiff: string;
   onUpdate: (localId: string, triage: ReviewFinding['triage'], body?: string) => void;
   onPublish: () => void;
   onQuit: () => void;
 }): React.ReactElement {
-  const { session, findings, deltaDiff, onUpdate, onPublish, onQuit } = props;
+  const { session, findings, onUpdate, onPublish, onQuit } = props;
   const [index, setIndex] = useState(0);
   const [showDiff, setShowDiff] = useState(true);
   const [mode, setMode] = useState<Mode>('navigate');
@@ -76,18 +76,16 @@ export function TriageScreen(props: {
     }
   });
 
-  const diffPreview = useMemo(() => {
-    if (!showDiff) return '';
-    const lines = deltaDiff.split('\n');
-    // Prefer lines around current file if possible
-    if (current) {
-      const idx = lines.findIndex((l) => l.includes(current.path));
-      if (idx >= 0) {
-        return lines.slice(Math.max(0, idx), idx + 40).join('\n');
-      }
-    }
-    return lines.slice(0, 40).join('\n');
-  }, [deltaDiff, showDiff, current]);
+  const snippet = useMemo(() => {
+    if (!current || !showDiff) return null;
+    return extractDiffSnippet(
+      session.diff.rawUnifiedDiff,
+      current.path,
+      current.line,
+      current.side,
+      14,
+    );
+  }, [current, showDiff, session.diff.rawUnifiedDiff]);
 
   return (
     <Box flexDirection="column" paddingX={1}>
@@ -103,14 +101,16 @@ export function TriageScreen(props: {
       </Text>
       <Text>{session.review.summary}</Text>
 
-      {showDiff && (
-        <Box flexDirection="column" marginY={1} borderStyle="single" borderColor="gray">
-          <Text dimColor>diff via delta (d toggles) — snippet</Text>
-          <Text>{diffPreview || '(empty diff)'}</Text>
+      {showDiff && snippet && (
+        <Box flexDirection="column" marginY={1} borderStyle="single" borderColor="gray" paddingX={1}>
+          <Text dimColor>
+            focused diff · target highlighted · d toggles
+          </Text>
+          <HighlightedDiff snippet={snippet} severity={current?.severity ?? 'suggestion'} />
         </Box>
       )}
 
-      <Box flexDirection="column" marginTop={1} borderStyle="round" borderColor="cyan">
+      <Box flexDirection="column" marginTop={1} borderStyle="round" borderColor="cyan" paddingX={1}>
         <Text bold>
           Comment {actionable.length === 0 ? 0 : index + 1}/{actionable.length} · approved{' '}
           {approvedCount}

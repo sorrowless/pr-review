@@ -50,6 +50,9 @@ export {
   pipeDiffThroughDelta,
 } from './delta.js';
 
+export { extractDiffSnippet } from './diff/snippet.js';
+export type { DiffSnippet, DiffSnippetLine, DiffLineKind } from './diff/snippet.js';
+
 export {
   discoverPullRequests,
   startReviewSession,
