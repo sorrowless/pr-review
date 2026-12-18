@@ -124,4 +124,15 @@ describe('loadConfig comment language', () => {
     process.env.PR_REVIEW_COMMENT_LANGUAGE = 'Russian';
     expect(loadConfig(path).review.commentLanguage).toBe('Russian');
   });
+
+  it('reads review.editor', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(
+      path,
+      `[llm]\nbase_url = "http://127.0.0.1:1/v1"\nmodel = "x"\n\n[review]\neditor = "code --wait"\n`,
+    );
+    delete process.env.PR_REVIEW_EDITOR;
+    expect(loadConfig(path).review.editor).toBe('code --wait');
+  });
 });

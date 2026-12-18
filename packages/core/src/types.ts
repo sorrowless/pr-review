@@ -100,6 +100,11 @@ export interface ReviewConfig {
    * Default: English.
    */
   commentLanguage: string;
+  /**
+   * External editor command for multi-line comment edits
+   * (e.g. "nvim", "code --wait"). Falls back to $VISUAL / $EDITOR / nano.
+   */
+  editor?: string;
 }
 
 export interface AppConfig {

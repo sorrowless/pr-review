@@ -60,9 +60,14 @@ export function loadConfig(configPath = defaultConfigPath()): AppConfig {
       DEFAULT_COMMENT_LANGUAGE
     ).trim() || DEFAULT_COMMENT_LANGUAGE;
 
+  const editor =
+    process.env.PR_REVIEW_EDITOR?.trim() ||
+    fileConfig.review?.editor?.trim() ||
+    undefined;
+
   return {
     llm,
-    review: { commentLanguage },
+    review: { commentLanguage, editor },
     githubToken:
       process.env.PR_REVIEW_GITHUB_TOKEN ||
       process.env.GITHUB_TOKEN ||
@@ -86,6 +91,8 @@ interface TomlShape {
     comment_language?: string;
     /** Alias for comment_language. */
     language?: string;
+    /** External editor for comment edits, e.g. "nvim" or "code --wait". */
+    editor?: string;
   };
   auth?: {
     github_token?: string;
@@ -139,6 +146,9 @@ model = "gpt-4o-mini"
 [review]
 # Language for AI summary + inline comments (en, ru, "Russian", "Deutsch", …)
 comment_language = "en"
+# External editor for multi-line comment edits (else $VISUAL / $EDITOR / nano)
+# editor = "nvim"
+# editor = "code --wait"
 
 [auth]
 # github_token = "ghp_..."

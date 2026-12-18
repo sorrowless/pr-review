@@ -55,6 +55,9 @@ model = "gpt-4o-mini"
 [review]
 # Язык summary и inline-комментариев AI
 comment_language = "ru"      # en, ru, "Russian", "Deutsch", …
+# Внешний редактор для `e` (многострочный). Иначе $VISUAL / $EDITOR / nano
+# editor = "nvim"
+# editor = "code --wait"
 
 [auth]
 # github_token = "ghp_..."
@@ -68,6 +71,7 @@ comment_language = "ru"      # en, ru, "Russian", "Deutsch", …
 | `PR_REVIEW_MODEL` | имя модели |
 | `PR_REVIEW_MAX_TOKENS` | бюджет completion; `0` — не отправлять `max_tokens` |
 | `PR_REVIEW_COMMENT_LANGUAGE` / `PR_REVIEW_LANGUAGE` | язык комментариев AI (`en`, `ru`, `Russian`, …) |
+| `PR_REVIEW_EDITOR` / `VISUAL` / `EDITOR` | внешний редактор для правки комментариев (`code --wait`, `nvim`, …) |
 | `GITHUB_TOKEN` / `PR_REVIEW_GITHUB_TOKEN` | GitHub PAT (если нет `gh`) |
 | `GITLAB_TOKEN` / `PR_REVIEW_GITLAB_TOKEN` | GitLab PAT (если нет `glab`) |
 
@@ -88,7 +92,7 @@ pr-review --help
 | `p` / `↑` | предыдущий |
 | `a` | одобрить |
 | `r` | отклонить |
-| `e` | редактировать текст |
+| `e` | редактировать во внешнем редакторе (`$EDITOR`) |
 | `d` | показать/скрыть focused diff |
 | `x` | опубликовать одобренные |
 | `q` | выход |

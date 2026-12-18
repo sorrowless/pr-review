@@ -17,12 +17,14 @@ import { PrPicker } from './screens/PrPicker.js';
 import { StatusScreen } from './screens/StatusScreen.js';
 import { TriageScreen } from './screens/TriageScreen.js';
 import { ResultScreen } from './screens/ResultScreen.js';
+import { editInExternalEditor, resolveEditor } from './externalEditor.js';
 
 type Phase =
   | 'loading-prs'
   | 'pick-pr'
   | 'reviewing'
   | 'triage'
+  | 'external-edit'
   | 'publishing'
   | 'done'
   | 'error';
@@ -37,6 +39,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
   const [prs, setPrs] = useState<PullRequestRef[]>([]);
   const [session, setSession] = useState<ReviewSession | null>(null);
   const [findings, setFindings] = useState<ReviewFinding[]>([]);
+  const [editTarget, setEditTarget] = useState<ReviewFinding | null>(null);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [publishedCount, setPublishedCount] = useState(0);
 
@@ -89,9 +92,52 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
     [auth, config, cwd],
   );
 
-  const onUpdateFinding = useCallback((localId: string, triage: ReviewFinding['triage'], body?: string) => {
-    setFindings((prev) => setTriage(prev, localId, triage, body));
-  }, []);
+  const onUpdateFinding = useCallback(
+    (localId: string, triage: ReviewFinding['triage'], body?: string) => {
+      setFindings((prev) => setTriage(prev, localId, triage, body));
+    },
+    [],
+  );
+
+  const onEditExternal = useCallback(
+    (finding: ReviewFinding) => {
+      const editor = resolveEditor(config.review.editor);
+      setEditTarget(finding);
+      setStatus(`Opening editor: ${editor}`);
+      setPhase('external-edit');
+    },
+    [config.review.editor],
+  );
+
+  useEffect(() => {
+    if (phase !== 'external-edit' || !editTarget) return;
+    let cancelled = false;
+    (async () => {
+      // Let Ink paint the status frame and release the event loop before spawn.
+      await new Promise((r) => setTimeout(r, 80));
+      if (cancelled) return;
+      try {
+        const text = await editInExternalEditor(editTarget.body, config.review.editor);
+        if (cancelled) return;
+        setFindings((prev) => setTriage(prev, editTarget.localId, 'edited', text));
+        setEditTarget(null);
+        setPhase('triage');
+      } catch (err) {
+        if (cancelled) return;
+        // Editor cancel / non-zero exit: keep previous text and return to triage.
+        setEditTarget(null);
+        setStatus(
+          err instanceof Error
+            ? `Edit cancelled: ${err.message}`
+            : 'Edit cancelled',
+        );
+        setPhase('triage');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [phase, editTarget, config.review.editor]);
 
   const onPublish = useCallback(async () => {
     if (!session) return;
@@ -108,18 +154,27 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
     }
   }, [session, findings]);
 
-  useInput((input, key) => {
-    if (key.ctrl && input === 'c') {
-      exit();
-    }
-    if (phase === 'error' || phase === 'done') {
-      if (input === 'q' || key.escape) {
+  useInput(
+    (input, key) => {
+      if (phase === 'external-edit') return;
+      if (key.ctrl && input === 'c') {
         exit();
       }
-    }
-  });
+      if (phase === 'error' || phase === 'done') {
+        if (input === 'q' || key.escape) {
+          exit();
+        }
+      }
+    },
+    { isActive: phase !== 'external-edit' },
+  );
 
-  if (phase === 'loading-prs' || phase === 'reviewing' || phase === 'publishing') {
+  if (
+    phase === 'loading-prs' ||
+    phase === 'reviewing' ||
+    phase === 'publishing' ||
+    phase === 'external-edit'
+  ) {
     return <StatusScreen message={status} />;
   }
 
@@ -142,6 +197,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
         session={session}
         findings={findings}
         onUpdate={onUpdateFinding}
+        onEditExternal={onEditExternal}
         onPublish={onPublish}
         onQuit={() => exit()}
       />
@@ -150,11 +206,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
 
   if (phase === 'done') {
     return (
-      <ResultScreen
-        url={resultUrl ?? ''}
-        count={publishedCount}
-        onQuit={() => exit()}
-      />
+      <ResultScreen url={resultUrl ?? ''} count={publishedCount} onQuit={() => exit()} />
     );
   }
 

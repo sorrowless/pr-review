@@ -55,6 +55,9 @@ model = "gpt-4o-mini"
 [review]
 # Language for AI summary + inline comments
 comment_language = "en"      # en, ru, "Russian", "Deutsch", …
+# External editor for `e` (multi-line). Else $VISUAL / $EDITOR / nano
+# editor = "nvim"
+# editor = "code --wait"
 
 [auth]
 # github_token = "ghp_..."
@@ -68,6 +71,7 @@ comment_language = "en"      # en, ru, "Russian", "Deutsch", …
 | `PR_REVIEW_MODEL` | Model name |
 | `PR_REVIEW_MAX_TOKENS` | Completion budget; `0` omits `max_tokens` |
 | `PR_REVIEW_COMMENT_LANGUAGE` / `PR_REVIEW_LANGUAGE` | Language for AI comments (`en`, `ru`, `Russian`, …) |
+| `PR_REVIEW_EDITOR` / `VISUAL` / `EDITOR` | External editor for comment edits (`code --wait`, `nvim`, …) |
 | `GITHUB_TOKEN` / `PR_REVIEW_GITHUB_TOKEN` | GitHub PAT (if not using `gh`) |
 | `GITLAB_TOKEN` / `PR_REVIEW_GITLAB_TOKEN` | GitLab PAT (if not using `glab`) |
 
@@ -88,7 +92,7 @@ pr-review --help
 | `p` / `↑` | Previous comment |
 | `a` | Approve |
 | `r` | Reject |
-| `e` | Edit body |
+| `e` | Edit body in external editor (`$EDITOR`) |
 | `d` | Toggle focused diff |
 | `x` | Publish approved comments |
 | `q` | Quit |
