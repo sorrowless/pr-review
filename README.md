@@ -17,7 +17,8 @@ Shared logic lives in `@pr-review/core` so a VS Code extension can reuse it late
 ## Install
 
 ```bash
-cd /Users/sbog/Development/personal/github.com/sorrowless/pr-review
+git clone https://github.com/sorrowless/pr-review.git
+cd pr-review
 make prepare   # brew: gh, glab, git-delta (if missing) + npm ci
 make build     # compile @pr-review/core + @pr-review/cli
 make install   # build + npm link → puts `pr-review` on PATH
@@ -70,7 +71,7 @@ cd /path/to/your/repo
 pr-review
 pr-review --list   # non-interactive listing of open PRs/MRs
 # or without link:
-node /Users/sbog/Development/personal/github.com/sorrowless/pr-review/packages/cli/dist/index.js
+node ./pr-review/packages/cli/dist/index.js
 ```
 
 Flow:
