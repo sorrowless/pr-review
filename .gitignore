@@ -8,3 +8,5 @@ dist/
 coverage/
 *.log
 .turbo/
+.venv-docs/
+docs/media/*.ans
