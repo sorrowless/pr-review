@@ -56,7 +56,7 @@ Environment overrides:
 
 | Variable | Purpose |
 |----------|---------|
-| `PR_REVIEW_API_KEY` / `OPENAI_API_KEY` | LLM API key |
+| `PR_REVIEW_API_KEY` / `OPENAI_API_KEY` | LLM API key (required for `api.openai.com`; **optional** for custom base URLs) |
 | `PR_REVIEW_BASE_URL` | OpenAI-compatible base URL (must include `/v1` if required by the host) |
 | `PR_REVIEW_MODEL` | Model name |
 | `GITHUB_TOKEN` / `PR_REVIEW_GITHUB_TOKEN` | GitHub PAT |

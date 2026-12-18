@@ -5,6 +5,8 @@ export {
   defaultConfigPath,
   ensureExampleConfig,
   assertLlmConfigured,
+  requiresLlmApiKey,
+  DEFAULT_BASE_URL,
 } from './config.js';
 
 export {

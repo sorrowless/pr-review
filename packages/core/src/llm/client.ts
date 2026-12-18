@@ -18,12 +18,18 @@ export async function chatCompletion(
   const base = config.baseUrl.replace(/\/+$/, '');
   const url = `${base}/chat/completions`;
 
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  // Only send Authorization when a key is configured — many local/custom
+  // OpenAI-compatible servers reject empty Bearer tokens or need no auth.
+  if (config.apiKey.trim()) {
+    headers.Authorization = `Bearer ${config.apiKey.trim()}`;
+  }
+
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify({
       model: config.model,
       messages,
