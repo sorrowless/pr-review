@@ -61,6 +61,7 @@ Usage:
 
 Config: ${defaultConfigPath()}
 Env:    PR_REVIEW_API_KEY, PR_REVIEW_BASE_URL, PR_REVIEW_MODEL
+        PR_REVIEW_COMMENT_LANGUAGE (or PR_REVIEW_LANGUAGE)
         GITHUB_TOKEN / GITLAB_TOKEN (or gh / glab auth)
 
 Requires: delta on PATH, Node 20+, git remotes for GitHub and/or GitLab

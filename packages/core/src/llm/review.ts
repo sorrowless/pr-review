@@ -32,8 +32,20 @@ export async function runAiReview(options: {
   mode: ReviewMode;
   existingComments: ExistingComment[];
   contextFiles?: ContextFile[];
+  /** Language for summary + comment bodies (e.g. en, ru, Russian). */
+  commentLanguage?: string;
 }): Promise<ReviewResult> {
-  const { config, pr, diff, mode, existingComments, contextFiles = [] } = options;
+  const {
+    config,
+    pr,
+    diff,
+    mode,
+    existingComments,
+    contextFiles = [],
+    commentLanguage = 'en',
+  } = options;
+
+  const languageRule = languageInstruction(commentLanguage);
 
   const system = `You are a senior code reviewer. Review the pull/merge request diff and return JSON only.
 Schema:
@@ -56,7 +68,10 @@ Rules:
 - If existing comments already cover an issue, either skip or set in_reply_to_id to that comment id when adding nuance.
 - You may suggest replies to the current user's own comments via in_reply_to_id.
 - Keep findings focused; typically 0–12 items.
-- side is usually RIGHT (new file side).`;
+- side is usually RIGHT (new file side).
+- ${languageRule}
+- JSON keys must stay in English as in the schema; only human-readable string values (summary, body) use the comment language.
+- Code identifiers, file paths, and symbols stay as in the source.`;
 
   const existingBlock =
     existingComments.length === 0
@@ -83,6 +98,7 @@ Platform: ${pr.platform}
 Remote: ${pr.remoteName} (${pr.host}/${pr.owner}/${pr.repo})
 Head: ${pr.headSha} — ${pr.headCommitMessage}
 Review mode: ${mode}
+Comment language: ${commentLanguage}
 
 ## Existing comments
 ${existingBlock}
@@ -138,4 +154,42 @@ function parseReviewJson(content: string): LlmReviewJson {
       return { summary: content.slice(0, 500), findings: [] };
     }
   }
+}
+
+/** Map common codes to a clear natural-language instruction for the model. */
+export function languageInstruction(language: string): string {
+  const raw = language.trim();
+  const key = raw.toLowerCase().replace(/_/g, '-');
+  const aliases: Record<string, string> = {
+    en: 'English',
+    eng: 'English',
+    english: 'English',
+    ru: 'Russian',
+    rus: 'Russian',
+    russian: 'Russian',
+    'ru-ru': 'Russian',
+    de: 'German',
+    german: 'German',
+    deutsch: 'German',
+    fr: 'French',
+    french: 'French',
+    es: 'Spanish',
+    spanish: 'Spanish',
+    pt: 'Portuguese',
+    portuguese: 'Portuguese',
+    zh: 'Chinese',
+    'zh-cn': 'Chinese (Simplified)',
+    'zh-tw': 'Chinese (Traditional)',
+    chinese: 'Chinese',
+    ja: 'Japanese',
+    japanese: 'Japanese',
+    ko: 'Korean',
+    korean: 'Korean',
+    uk: 'Ukrainian',
+    ukrainian: 'Ukrainian',
+    pl: 'Polish',
+    polish: 'Polish',
+  };
+  const name = aliases[key] ?? raw;
+  return `Write the "summary" and every finding "body" in ${name}. Do not switch languages mid-review.`;
 }

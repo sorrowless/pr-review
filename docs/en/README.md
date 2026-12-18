@@ -52,6 +52,10 @@ base_url = "https://api.openai.com/v1"
 model = "gpt-4o-mini"
 # max_tokens = 65536          # 0 = omit (recommended for local/thinking models)
 
+[review]
+# Language for AI summary + inline comments
+comment_language = "en"      # en, ru, "Russian", "Deutsch", …
+
 [auth]
 # github_token = "ghp_..."
 # gitlab_token = "glpat-..."
@@ -63,6 +67,7 @@ model = "gpt-4o-mini"
 | `PR_REVIEW_BASE_URL` | OpenAI-compatible base URL |
 | `PR_REVIEW_MODEL` | Model name |
 | `PR_REVIEW_MAX_TOKENS` | Completion budget; `0` omits `max_tokens` |
+| `PR_REVIEW_COMMENT_LANGUAGE` / `PR_REVIEW_LANGUAGE` | Language for AI comments (`en`, `ru`, `Russian`, …) |
 | `GITHUB_TOKEN` / `PR_REVIEW_GITHUB_TOKEN` | GitHub PAT (if not using `gh`) |
 | `GITLAB_TOKEN` / `PR_REVIEW_GITLAB_TOKEN` | GitLab PAT (if not using `glab`) |
 

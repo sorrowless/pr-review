@@ -94,8 +94,17 @@ export interface LlmConfig {
   maxTokens: number;
 }
 
+export interface ReviewConfig {
+  /**
+   * Language for AI summary and inline comments (e.g. "en", "ru", "Russian").
+   * Default: English.
+   */
+  commentLanguage: string;
+}
+
 export interface AppConfig {
   llm: LlmConfig;
+  review: ReviewConfig;
   githubToken?: string;
   gitlabToken?: string;
 }

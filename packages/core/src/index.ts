@@ -8,6 +8,7 @@ export {
   requiresLlmApiKey,
   DEFAULT_BASE_URL,
   DEFAULT_MAX_TOKENS,
+  DEFAULT_COMMENT_LANGUAGE,
 } from './config.js';
 
 export {
@@ -34,7 +35,7 @@ export type { ContextFile } from './review/context.js';
 
 export { chatCompletion } from './llm/client.js';
 export type { ChatMessage, ChatCompletionResult } from './llm/client.js';
-export { runAiReview } from './llm/review.js';
+export { runAiReview, languageInstruction } from './llm/review.js';
 
 export {
   existingToFindings,

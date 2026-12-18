@@ -8,6 +8,7 @@ export const DEFAULT_BASE_URL = 'https://api.openai.com/v1';
 const DEFAULT_MODEL = 'gpt-4o-mini';
 /** High enough for thinking/local models; override via config/env. `0` omits the limit. */
 export const DEFAULT_MAX_TOKENS = 65536;
+export const DEFAULT_COMMENT_LANGUAGE = 'en';
 
 export function defaultConfigPath(): string {
   return join(homedir(), '.config', 'pr-review', 'config.toml');
@@ -50,8 +51,18 @@ export function loadConfig(configPath = defaultConfigPath()): AppConfig {
     ),
   };
 
+  const commentLanguage =
+    (
+      process.env.PR_REVIEW_COMMENT_LANGUAGE ||
+      process.env.PR_REVIEW_LANGUAGE ||
+      fileConfig.review?.comment_language ||
+      fileConfig.review?.language ||
+      DEFAULT_COMMENT_LANGUAGE
+    ).trim() || DEFAULT_COMMENT_LANGUAGE;
+
   return {
     llm,
+    review: { commentLanguage },
     githubToken:
       process.env.PR_REVIEW_GITHUB_TOKEN ||
       process.env.GITHUB_TOKEN ||
@@ -69,6 +80,12 @@ interface TomlShape {
     api_key?: string;
     model?: string;
     max_tokens?: number | string;
+  };
+  review?: {
+    /** Preferred: language for AI comments (en, ru, "Russian", …). */
+    comment_language?: string;
+    /** Alias for comment_language. */
+    language?: string;
   };
   auth?: {
     github_token?: string;
@@ -109,6 +126,7 @@ export function ensureExampleConfig(configPath = defaultConfigPath()): string {
   mkdirSync(dirname(configPath), { recursive: true });
   const body = `# pr-review configuration
 # Env vars: PR_REVIEW_API_KEY, PR_REVIEW_BASE_URL, PR_REVIEW_MODEL, PR_REVIEW_MAX_TOKENS
+#           PR_REVIEW_COMMENT_LANGUAGE (or PR_REVIEW_LANGUAGE)
 # api_key is required for api.openai.com; optional for custom OpenAI-compatible base_url
 # max_tokens: completion budget. Default 65536 on api.openai.com; 0 (omit) on custom URLs.
 
@@ -117,6 +135,10 @@ base_url = "https://api.openai.com/v1"
 # api_key = "sk-..."
 model = "gpt-4o-mini"
 # max_tokens = 65536
+
+[review]
+# Language for AI summary + inline comments (en, ru, "Russian", "Deutsch", …)
+comment_language = "en"
 
 [auth]
 # github_token = "ghp_..."

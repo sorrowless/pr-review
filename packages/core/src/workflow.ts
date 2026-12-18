@@ -70,7 +70,9 @@ export async function startReviewSession(options: {
     contextFiles = loadRelatedContext(cwd, diff);
   }
 
-  onProgress?.(`Running AI review (${config.llm.model})…`);
+  onProgress?.(
+    `Running AI review (${config.llm.model}, lang=${config.review.commentLanguage})…`,
+  );
   const review = await runAiReview({
     config: config.llm,
     pr,
@@ -78,6 +80,7 @@ export async function startReviewSession(options: {
     mode,
     existingComments,
     contextFiles,
+    commentLanguage: config.review.commentLanguage,
   });
 
   // Attach reply stubs for owned comments so the user can reply in triage

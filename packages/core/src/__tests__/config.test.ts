@@ -31,6 +31,7 @@ describe('assertLlmConfigured', () => {
       maxTokens: 65536,
       ...over,
     },
+    review: { commentLanguage: 'en' },
   });
 
   it('rejects missing key on api.openai.com', () => {
@@ -82,5 +83,45 @@ describe('loadConfig maxTokens defaults', () => {
     delete process.env.PR_REVIEW_MAX_TOKENS;
     const cfg = loadConfig(path);
     expect(cfg.llm.maxTokens).toBe(0);
+  });
+});
+
+describe('loadConfig comment language', () => {
+  const prev = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...prev };
+  });
+
+  it('defaults to en', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(path, `[llm]\nbase_url = "http://127.0.0.1:1/v1"\nmodel = "x"\n`);
+    delete process.env.PR_REVIEW_COMMENT_LANGUAGE;
+    delete process.env.PR_REVIEW_LANGUAGE;
+    expect(loadConfig(path).review.commentLanguage).toBe('en');
+  });
+
+  it('reads review.comment_language from toml', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(
+      path,
+      `[llm]\nbase_url = "http://127.0.0.1:1/v1"\nmodel = "x"\n\n[review]\ncomment_language = "ru"\n`,
+    );
+    delete process.env.PR_REVIEW_COMMENT_LANGUAGE;
+    delete process.env.PR_REVIEW_LANGUAGE;
+    expect(loadConfig(path).review.commentLanguage).toBe('ru');
+  });
+
+  it('env overrides toml', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pr-review-cfg-'));
+    const path = join(dir, 'config.toml');
+    writeFileSync(
+      path,
+      `[llm]\nbase_url = "http://127.0.0.1:1/v1"\nmodel = "x"\n\n[review]\ncomment_language = "en"\n`,
+    );
+    process.env.PR_REVIEW_COMMENT_LANGUAGE = 'Russian';
+    expect(loadConfig(path).review.commentLanguage).toBe('Russian');
   });
 });
