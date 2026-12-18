@@ -1,0 +1,55 @@
+export type * from './types.js';
+
+export {
+  loadConfig,
+  defaultConfigPath,
+  ensureExampleConfig,
+  assertLlmConfigured,
+} from './config.js';
+
+export {
+  parseRemoteUrl,
+  guessPlatform,
+  listGitRemotes,
+  selectRemotesForListing,
+  ensureGitRepo,
+} from './git/remotes.js';
+
+export { resolveAuth, tokenForPlatform, currentUserForPlatform } from './providers/auth.js';
+export {
+  getProvider,
+  listAllOpenPullRequests,
+  GitHubProvider,
+  GitLabProvider,
+  parseUnifiedDiff,
+} from './providers/index.js';
+export type { PlatformProvider } from './providers/index.js';
+
+export { chooseReviewMode } from './review/mode.js';
+export { loadRelatedContext } from './review/context.js';
+export type { ContextFile } from './review/context.js';
+
+export { chatCompletion } from './llm/client.js';
+export type { ChatMessage, ChatCompletionResult } from './llm/client.js';
+export { runAiReview } from './llm/review.js';
+
+export {
+  existingToFindings,
+  createFinding,
+  setTriage,
+  approvedFindings,
+  mergeFindings,
+} from './comments/model.js';
+
+export {
+  ensureDeltaAvailable,
+  renderDiffWithDelta,
+  pipeDiffThroughDelta,
+} from './delta.js';
+
+export {
+  discoverPullRequests,
+  startReviewSession,
+  publishApproved,
+} from './workflow.js';
+export type { ReviewSession } from './workflow.js';
