@@ -18,10 +18,12 @@ Shared logic lives in `@pr-review/core` so a VS Code extension can reuse it late
 
 ```bash
 cd /Users/sbog/Development/personal/github.com/sorrowless/pr-review
-make prepare   # npm ci — install dependencies
+make prepare   # brew: gh, glab, git-delta (if missing) + npm ci
 make build     # compile @pr-review/core + @pr-review/cli
 make install   # build + npm link → puts `pr-review` on PATH
 ```
+
+On macOS, `make prepare` installs missing external CLIs via Homebrew (`gh`, `glab`, `git-delta`). Auth can still use env tokens if you skip those CLIs.
 
 Or the same steps via npm:
 
