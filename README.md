@@ -102,4 +102,4 @@ npm run build && npm test && npm run typecheck
 
 ## License
 
-MIT
+[GPL-3.0-only](./LICENSE)
