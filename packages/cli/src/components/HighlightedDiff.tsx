@@ -6,15 +6,15 @@ function targetColors(severity: ReviewFinding['severity']): {
   bg: string;
   fg: string;
 } {
-  // Dark red for warnings/criticals, dark yellow/amber for suggestions.
+  // Dark red for warnings/criticals, dark amber for suggestions.
   switch (severity) {
     case 'critical':
     case 'warning':
-      return { bg: 'red', fg: 'white' };
+      return { bg: '#6b1e1e', fg: '#ffd6d6' };
     case 'suggestion':
     case 'info':
     default:
-      return { bg: 'yellow', fg: 'black' };
+      return { bg: '#6b5416', fg: '#fff1c2' };
   }
 }
 
