@@ -18,10 +18,20 @@ Shared logic lives in `@pr-review/core` so a VS Code extension can reuse it late
 
 ```bash
 cd /Users/sbog/Development/personal/github.com/sorrowless/pr-review
-npm install
-npm run build
-npm link -w @pr-review/cli   # optional: puts `pr-review` on PATH
+make prepare   # npm ci — install dependencies
+make build     # compile @pr-review/core + @pr-review/cli
+make install   # build + npm link → puts `pr-review` on PATH
 ```
+
+Or the same steps via npm:
+
+```bash
+npm ci
+npm run build
+npm link -w @pr-review/cli
+```
+
+Useful Make targets: `make help`, `make test`, `make clean`, `make unlink`.
 
 ## Configure
 
@@ -82,9 +92,9 @@ packages/cli    # Ink TUI entrypoint (`pr-review`)
 ## Development
 
 ```bash
-npm run build
-npm test
-npm run typecheck
+make prepare && make build && make test
+# or:
+npm run build && npm test && npm run typecheck
 ```
 
 ## License
