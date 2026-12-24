@@ -7,6 +7,7 @@ import {
   loadConfig,
   defaultConfigPath,
   discoverPullRequests,
+  describeError,
 } from '@pr-review/core';
 
 async function main(): Promise<void> {
@@ -70,6 +71,6 @@ Requires: delta on PATH, Node 20+, git remotes for GitHub and/or GitLab
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
+  console.error(describeError(err));
   process.exit(1);
 });

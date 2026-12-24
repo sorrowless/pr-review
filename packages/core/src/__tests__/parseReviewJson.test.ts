@@ -40,7 +40,7 @@ describe('isStructuredOutputFailure', () => {
     expect(
       isStructuredOutputFailure(
         new Error(
-          'LLM API 502: {"error": {"type": "structured_output_failed", "message": "model did not return valid JSON"}}',
+          'Review agent/LLM API error 502 from http://windows-pc:8882/v1: {"error": {"type": "structured_output_failed", "message": "model did not return valid JSON"}}',
         ),
       ),
     ).toBe(true);

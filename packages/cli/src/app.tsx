@@ -12,6 +12,7 @@ import {
   startReviewSession,
   publishApproved,
   setTriage,
+  describeError,
 } from '@pr-review/core';
 import { PrPicker } from './screens/PrPicker.js';
 import { StatusScreen } from './screens/StatusScreen.js';
@@ -59,7 +60,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
         setPhase('pick-pr');
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
+        setError(describeError(err));
         setPhase('error');
       }
     })();
@@ -85,7 +86,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
         setFindings(s.findings);
         setPhase('triage');
       } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
+        setError(describeError(err));
         setPhase('error');
       }
     },
@@ -149,7 +150,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
       setPublishedCount(result.publishedCount);
       setPhase('done');
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
       setPhase('error');
     }
   }, [session, findings]);
@@ -181,7 +182,7 @@ export function App(props: { config: AppConfig; cwd: string }): React.ReactEleme
   if (phase === 'error') {
     return (
       <Box flexDirection="column" padding={1}>
-        <Text color="red">Error: {error}</Text>
+        <Text color="red" wrap="wrap">Error: {error}</Text>
         <Text dimColor>Press q to quit</Text>
       </Box>
     );

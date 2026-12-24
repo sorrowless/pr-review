@@ -9,6 +9,7 @@ import type {
 import type { GitRemote } from '../types.js';
 import { parseUnifiedDiff, type PlatformProvider } from './types.js';
 import { currentUserForPlatform, tokenForPlatform } from './auth.js';
+import { fetchOrThrow } from '../errors.js';
 
 interface GlMr {
   iid: number;
@@ -57,17 +58,22 @@ async function glFetch<T>(
   token: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      'PRIVATE-TOKEN': token,
-      'User-Agent': 'pr-review',
-      ...(init?.headers ?? {}),
+  const res = await fetchOrThrow(
+    url,
+    {
+      ...init,
+      headers: {
+        'PRIVATE-TOKEN': token,
+        'User-Agent': 'pr-review',
+        ...(init?.headers ?? {}),
+      },
     },
-  });
+    'GitLab API',
+    'pr',
+  );
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`GitLab API ${res.status}: ${text.slice(0, 400)}`);
+    throw new Error(`PR/MR data fetch failed (GitLab API ${res.status}): ${text.slice(0, 400)}`);
   }
   if (res.status === 204) {
     return undefined as T;

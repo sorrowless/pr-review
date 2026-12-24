@@ -9,6 +9,7 @@ import type {
 import type { GitRemote } from '../types.js';
 import { parseUnifiedDiff, type PlatformProvider } from './types.js';
 import { currentUserForPlatform, tokenForPlatform } from './auth.js';
+import { fetchOrThrow } from '../errors.js';
 
 interface GhPr {
   number: number;
@@ -47,19 +48,24 @@ async function ghFetch<T>(
   token: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'pr-review',
-      ...(init?.headers ?? {}),
+  const res = await fetchOrThrow(
+    url,
+    {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'pr-review',
+        ...(init?.headers ?? {}),
+      },
     },
-  });
+    'GitHub API',
+    'pr',
+  );
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`GitHub API ${res.status}: ${text.slice(0, 400)}`);
+    throw new Error(`PR/MR data fetch failed (GitHub API ${res.status}): ${text.slice(0, 400)}`);
   }
   if (res.status === 204) {
     return undefined as T;
@@ -120,7 +126,7 @@ export class GitHubProvider implements PlatformProvider {
   async getDiff(pr: PullRequestRef, auth: AuthContext): Promise<PullRequestDiff> {
     const token = requireToken(auth);
     const base = apiBase(pr.host);
-    const res = await fetch(
+    const res = await fetchOrThrow(
       `${base}/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`,
       {
         headers: {
@@ -129,10 +135,12 @@ export class GitHubProvider implements PlatformProvider {
           'User-Agent': 'pr-review',
         },
       },
+      'GitHub diff',
+      'pr',
     );
     if (!res.ok) {
       const text = await res.text();
-      throw new Error(`GitHub diff ${res.status}: ${text.slice(0, 400)}`);
+      throw new Error(`PR/MR data fetch failed (GitHub diff ${res.status}): ${text.slice(0, 400)}`);
     }
     const rawUnifiedDiff = await res.text();
     return {

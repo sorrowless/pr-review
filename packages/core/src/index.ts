@@ -62,3 +62,6 @@ export {
   publishApproved,
 } from './workflow.js';
 export type { ReviewSession } from './workflow.js';
+
+export { describeError, fetchOrThrow, isUnreachableError } from './errors.js';
+export type { FetchKind } from './errors.js';

@@ -1,5 +1,6 @@
 import type { LlmConfig } from '../types.js';
 import { DEFAULT_MAX_TOKENS } from '../config.js';
+import { fetchOrThrow } from '../errors.js';
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -77,15 +78,22 @@ async function requestChatCompletion(
     body.max_tokens = maxTokens;
   }
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-  });
+  const res = await fetchOrThrow(
+    url,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+    },
+    `LLM ${config.model}`,
+    'llm',
+  );
 
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`LLM API ${res.status}: ${text.slice(0, 500)}`);
+    throw new Error(
+      `Review agent/LLM API error ${res.status} from ${config.baseUrl}: ${text.slice(0, 500)}`,
+    );
   }
 
   const data = (await res.json()) as {
@@ -108,6 +116,7 @@ export function isStructuredOutputFailure(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (
     /structured_output_failed/i.test(msg) ||
-    (/LLM API 502/.test(msg) && /valid JSON|json_object|response_format/i.test(msg))
+    (/(?:LLM API|Review agent\/LLM API error) 502/.test(msg) &&
+      /valid JSON|json_object|response_format/i.test(msg))
   );
 }
